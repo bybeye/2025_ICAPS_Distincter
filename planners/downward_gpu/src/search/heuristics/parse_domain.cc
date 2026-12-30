@@ -43,42 +43,23 @@ public:
     int get_largest_param_num() {return largest_param_num;}
 
     std::vector<std::string> parse_types() {
-        std::vector<std::string> types;
         std::smatch match;
-        std::regex type_pattern(":types([\\s\\S]*?)\\)");
-
-        if (std::regex_search(pddl_content, match, type_pattern) && match.size() > 1) {
-            std::string types_str = match[1].str();
-
-	    if (types_str.find("- ") != std::string::npos){
-		// std::cout << "types_str" << types_str << std::endl;
-		std::string line;
-		std::istringstream const_stream(types_str);
-		while (std::getline(const_stream, line)) {
-		    std::istringstream line_stream(line);
-		    std::string token;
-		    while (line_stream >> token) {
-                        if (token != "-") {
-			    auto it = std::find(types.begin(), types.end(), token);
-			    if (it == types.end()) {
-                                types.push_back(token);
-			    }                                
-			}else{
-			    break;
-			}
-		    }
-		}
-            }else{
-		std::string type;
-		std::istringstream type_stream(types_str);
-	        while (type_stream >> type) {
-		    types.push_back(type);
-		}
-	    }
-        } else {
-            types.push_back("object");
+        const std::regex pattern(":types([\\s\\S]*?)\\)");
+        if (!std::regex_search(pddl_content, match, pattern)) {
+            return {"object"};
         }
 
+        // Match the Python encoder: include parent types in first-seen order.
+        std::vector<std::string> types;
+        std::istringstream stream(match[1].str());
+        for (std::string token; stream >> token;) {
+            if (token == "-") {
+                continue;
+            }
+            if (std::find(types.begin(), types.end(), token) == types.end()) {
+                types.push_back(token);
+            }
+        }
         return types;
     }
 
